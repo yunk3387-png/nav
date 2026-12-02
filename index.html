@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="zh-HK" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#ffffff">
+<title>導航</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A7%AD%3C/text%3E%3C/svg%3E">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f5f5f7; color: #1d1d1f; }
+  :focus-visible { outline: 2px solid #0071e3; outline-offset: 2px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* header */
+  header { background: #fff; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); position: sticky; top: 0; z-index: 100; flex-wrap: wrap; }
+  #datetime { font-size: 0.85rem; white-space: nowrap; }
+  #pageTitle { font-size: 1.3rem; font-weight: 600; }
+  #langSelect { min-height: 44px; padding: 6px 10px; border-radius: 8px; border: 1px solid #ccc; background: #fff; font-size: 0.9rem; }
+
+  /* layout */
+  main { max-width: 1100px; margin: 16px auto; padding: 0 16px 40px; }
+  .category { background: #fff; border-radius: 16px; padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+  .category h2 { font-size: 1.05rem; }
+  .category > h2, .links-title { margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #eee; }
+
+  /* shared details / summary behaviour */
+  summary { list-style: none; cursor: pointer; user-select: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary::marker { content: ''; }
+  .arrow { margin-inline-start: auto; font-size: 0.75rem; color: #666; transition: transform 0.2s; padding: 4px 6px; }
+  details[open] > summary .arrow { transform: rotate(180deg); }
+  @media (prefers-reduced-motion: reduce) { .arrow { transition: none; } }
+
+  /* speed test */
+  .section-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .section-head h2 { margin: 0; }
+  .btn { min-height: 44px; padding: 8px 16px; background: #0071e3; color: #fff; border: none; border-radius: 10px; font-size: 0.9rem; cursor: pointer; white-space: nowrap; }
+  .btn:disabled { background: #8bb8ec; cursor: progress; }
+  .note { font-size: 0.78rem; color: #595959; line-height: 1.4; margin-bottom: 6px; }
+  #speedStatus { font-size: 0.85rem; color: #1d1d1f; margin-bottom: 6px; min-height: 1.2em; }
+  .speed-results { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+  .speed-item { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 12px; background: #f5f5f7; border-radius: 10px; font-size: 0.85rem; line-height: 1.25; text-decoration: none; color: #1d1d1f; }
+  a.speed-item:hover { background: #ebebf0; }
+  .speed-item .brand { font-weight: 600; }
+  .speed-item .host { color: #595959; overflow-wrap: anywhere; min-width: 0; }
+  .speed-item .ms { margin-inline-start: auto; font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 600; color: #137333; }
+  .speed-item.bad .ms { color: #b3261e; }
+  .speed-item.best { outline: 1px solid #137333; }
+
+  /* events */
+  .events summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 4px 0 12px; border-bottom: 1px solid #eee; }
+  .events summary h2 { margin: 0; }
+  .events summary .arrow { font-size: 0.9rem; }
+  .events-body { font-size: 0.85rem; line-height: 1.5; padding-top: 12px; }
+  .events-body .ev-sport { margin-top: 8px; }
+  .events-body .ev-muted { margin-top: 8px; color: #666; }
+  .notice { background: #fff4d6; color: #7a4b00; border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; }
+
+  /* link grid */
+  .links { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; padding: 12px; align-items: start; }
+  .link-item { background: #f5f5f7; border-radius: 10px; overflow: hidden; }
+  .link-item[open] { grid-column: 1 / -1; }
+  .link-item > summary, a.link-item, .link-item.disabled { min-height: 44px; padding: 12px 10px; display: flex; align-items: center; gap: 6px; font-size: 0.95rem; }
+  a.link-item { text-decoration: none; color: #1d1d1f; }
+  a.link-item:hover { background: #ebebf0; }
+  .link-item .name { min-width: 0; overflow-wrap: anywhere; }
+  .link-item.disabled { opacity: 0.6; cursor: not-allowed; }
+  .link-item .tbd { margin-inline-start: auto; font-size: 0.7rem; color: #595959; }
+  .backups { padding: 6px 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+  .backups a { display: flex; align-items: center; gap: 4px; min-height: 44px; padding: 10px 12px; background: #fff; border-radius: 8px; text-decoration: none; color: #1d1d1f; font-size: 0.9rem; overflow-wrap: anywhere; }
+  .backups a:hover { background: #f0f6ff; }
+
+  @media (max-width: 480px) {
+    main { padding: 0 12px 32px; }
+    .links { grid-template-columns: repeat(2, 1fr); gap: 10px; padding: 4px 0 0; }
+    .speed-results { grid-template-columns: 1fr; }
+    #pageTitle { order: -1; width: 100%; text-align: center; }
+  }
+  @media (min-width: 481px) and (max-width: 640px) {
+    .speed-results { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  footer { text-align: center; padding: 20px; color: #595959; font-size: 0.85rem; }
+</style>
+</head>
+<body>
+<header>
+  <time id="datetime" datetime="" data-i18n-title="hkTime">--</time>
+  <h1 id="pageTitle">導航</h1>
+  <div>
+    <label for="langSelect" class="sr-only" data-i18n="langLabel">語言</label>
+    <select id="langSelect">
+      <option value="zh">🇭🇰 繁體中文</option>
+      <option value="zh-CN">🇨🇳 简体中文</option>
+      <option value="en">🇬🇧 English</option>
+      <option value="th">🇹🇭 ไทย</option>
+      <option value="id">🇮🇩 Bahasa Indonesia</option>
+      <option value="fil">🇵🇭 Filipino</option>
+      <option value="ur">🇵🇰 اردو</option>
+    </select>
+  </div>
+</header>
+
+<main id="main">
+  <noscript><section class="category">請啟用 JavaScript 以使用本頁。 / Please enable JavaScript.</section></noscript>
+
+  <section class="category" aria-labelledby="speedTitle">
+    <div class="section-head">
+      <h2 id="speedTitle"><span aria-hidden="true">⚡ </span><span data-i18n="speedTitle">測速</span></h2>
+      <button id="speedTestBtn" class="btn" type="button">開始測速</button>
+    </div>
+    <p class="note" data-i18n="speedNote"></p>
+    <p id="speedStatus" role="status" aria-live="polite"></p>
+    <div id="speedResults" class="speed-results" aria-live="polite"></div>
+  </section>
+
+  <section class="category events" aria-labelledby="eventsTitle">
+    <details>
+      <summary>
+        <h2 id="eventsTitle"><span aria-hidden="true">🗓️ </span><span data-i18n="eventsTitle">今日賽事</span></h2>
+        <span class="arrow" aria-hidden="true">▼</span>
+      </summary>
+      <div id="eventsBody" class="events-body"></div>
+    </details>
+  </section>
+
+  <div id="categories"></div>
+</main>
+<footer id="footerText" data-i18n="footer">個人導航 · 常用站點與後備線路</footer>
+
+<script>
+'use strict';
+/* =====================================================================
+ * 1. DATA  (想加／減站點，只需要改呢度)
+ *    brand : 品牌 id（對應 i18n 嘅 b_<brand>）
+ *    cat   : 分類 id（見 CATS）
+ *    test  : true = 會參與測速；false = 唔 fetch
+ *    urls  : 後備網址；空陣列 = 「待填網址」（顯示為停用項目）
+ *    只有 1 條網址 → 直接連結；多條 → 可展開
+ * ===================================================================== */
+const CATS = [
+  { id: 'football', icon: '⚽', key: 'catFootball' },
+  { id: 'horse',    icon: '🏇', key: 'catHorse' },
+  { id: 'baccarat', icon: '🎴', key: 'catBaccarat' },
+  { id: 'score',    icon: '📊', key: 'catScore' }
+];
+const SITES = [
+  { brand: 'm83', cat: 'football', icon: '⚽', test: true, urls: ['https://m8388.com/'] },
+  { brand: 'crown', cat: 'football', icon: '👑', test: true, urls: [
+    'https://hga035.com/', 'https://mos100.com/', 'https://mos055.com/', 'https://hga030.com/',
+    'https://hga038.com/', 'https://hga050.com/', 'https://hga027.com/' ] },
+  { brand: 'melco', cat: 'football', icon: '🎰', test: true, urls: ['https://www.sl360.com/'] },
+
+  { brand: 'changcheng', cat: 'horse', icon: '🏰', test: true, urls: [] },
+  { brand: 'xinbiao', cat: 'horse', icon: '🐎', test: true, urls: [] },
+  { brand: 'dingsheng', cat: 'horse', icon: '🏆', test: true, urls: ['https://m.ts1368.com/'] },
+
+  { brand: 'cali', cat: 'baccarat', icon: '🃏', test: true,
+    urls: ['818','828','838','999','888','777','666','555','333','222','111','1111','2222','3333','5555','6666','7777','8888','9999']
+      .map(n => 'https://www.cali' + n + '.net') },
+  { brand: 'wm', cat: 'baccarat', icon: '🎰', test: true, urls: [] },
+  { brand: 'shalong', cat: 'baccarat', icon: '🏨', test: true, urls: [] },
+  { brand: 't9', cat: 'baccarat', icon: '9️⃣', test: true, urls: [] },
+  { brand: 'oubo', cat: 'baccarat', icon: '🃏', test: true, urls: [] },
+
+  { brand: 'scores', cat: 'score', icon: '📊', test: false, urls: [
+    'https://www.leisu.com', 'https://www.zhibo8.com', 'https://www.flashscore.com', 'https://www.sofascore.com' ] },
+  { brand: 'hkjc', cat: 'score', icon: '🏇', test: true, urls: ['https://racing.hkjc.com'] }
+];
+
+/* =====================================================================
+ * 2. 今日賽事 (香港時間 UTC+8)  —— 更新賽程只需改呢個 block
+ *    date        : 賽程日期 (YYYY-MM-DD)；同今日 (HK) 唔同，或 needsUpdate=true，會顯示「需要更新」提示
+ *    needsUpdate : 更新好之後改成 false
+ *    group.sport : 運動 id（i18n key sp_<sport>）；group.icon : emoji
+ *    line        : { lg: i18n key 或 直接文字(聯賽), p: 'dawn'|'morn' (可選, 凌晨/今朝), t: 'HH:MM', m: 對賽文字 }
+ *                  或 { k: i18n key (文字內可用 {t} 代表時間), t, p }
+ *    以下係 2026-10-26 嘅範例（原為越南時間 UTC+7，已 +1 小時轉為 UTC+8）。
+ * ===================================================================== */
+const EVENTS = {
+  date: '2026-10-26',
+  needsUpdate: true,
+  groups: [
+    { sport: 'racing', icon: '🐎', lines: [ { k: 'evHk', t: '12:40' } ] },
+    { sport: 'football', icon: '⚽', lines: [
+      { lg: 'lgEpl', t: '22:00', m: 'Crystal Palace VS Newcastle、Hull City VS Brentford、Liverpool VS Brighton、Man Utd VS Bournemouth' },
+      { lg: 'lgEpl', p: 'dawn', t: '00:30', m: 'Sunderland VS Leeds' },
+      { lg: 'lgLaliga', p: 'dawn', t: '04:00', m: 'Barcelona VS Real Madrid' } ] },
+    { sport: 'basketball', icon: '🏀', lines: [ { lg: 'NBA', p: 'morn', t: '10:00', m: 'Warriors VS Suns' } ] },
+    { sport: 'esports', icon: '🎮', lines: [ { k: 'evLol', p: 'dawn', t: '01:00' } ] },
+    { sport: 'snooker', icon: '🎱', lines: [ { k: 'evSnooker', t: '21:00' } ] },
+    { sport: 'f1', icon: '🏎️', lines: [ { k: 'evF1', p: 'dawn', t: '04:00' } ] },
+    { sport: 'motogp', icon: '🏍️', lines: [ { k: 'evMoto', t: '11:00' } ] },
+    { sport: 'badminton', icon: '🏸', lines: [ { k: 'evBad', t: '18:00' } ] },
+    { sport: 'tabletennis', icon: '🏓', lines: [ { k: 'evTt', t: '18:00' } ] },
+    { sport: 'tennis', icon: '🎾', lines: [ { k: 'evTennis' } ] },
+    { sport: 'golf', icon: '⛳', lines: [ { k: 'evGolf' } ] },
+    { sport: 'rugby', icon: '🏉', lines: [ { k: 'evRugby', t: '23:00' } ] },
+    { sport: 'baseball', icon: '⚾', lines: [ { k: 'evBase' } ] }
+  ],
+  noneKey: 'evNone'
+};
+
+/* =====================================================================
+ * 3. i18n  (每個 key: [zh, zh-CN, en, th, id, fil, ur])
+ * ===================================================================== */
+const LANGS = ['zh', 'zh-CN', 'en', 'th', 'id', 'fil', 'ur'];
+const LOCALES = { zh: 'zh-HK', 'zh-CN': 'zh-CN', en: 'en-GB', th: 'th-TH', id: 'id-ID', fil: 'fil-PH', ur: 'ur-PK' };
+const T = {
+  pageTitle: ['導航', '导航', 'Nav', 'นำทาง', 'Nav', 'Nav', 'نیویگیشن'],
+  langLabel: ['語言', '语言', 'Language', 'ภาษา', 'Bahasa', 'Wika', 'زبان'],
+  hkTime: ['香港時間 UTC+8', '香港时间 UTC+8', 'Hong Kong time UTC+8', 'เวลาฮ่องกง UTC+8', 'Waktu Hong Kong UTC+8', 'Oras sa Hong Kong UTC+8', 'ہانگ کانگ کا وقت UTC+8'],
+  footer: ['個人導航 · 常用站點與後備線路', '个人导航 · 常用站点与备用线路', 'Personal Navigation · Sites & backup links', 'การนำทางส่วนตัว · เว็บไซต์และลิงก์สำรอง', 'Navigasi Pribadi · Situs & tautan cadangan', 'Personal na Nabigasyon · Mga site at backup link', 'ذاتی نیویگیشن · سائٹس اور متبادل لنکس'],
+
+  speedTitle: ['測速', '测速', 'Speed Test', 'ทดสอบความเร็ว', 'Tes Kecepatan', 'Speed Test', 'اسپیڈ ٹیسٹ'],
+  speedStart: ['開始測速', '开始测速', 'Start test', 'เริ่มทดสอบ', 'Mulai tes', 'Simulan', 'ٹیسٹ شروع کریں'],
+  speedRunning: ['測速中 {n}/{m}', '测速中 {n}/{m}', 'Testing {n}/{m}', 'กำลังทดสอบ {n}/{m}', 'Menguji {n}/{m}', 'Sinusubok {n}/{m}', 'ٹیسٹ جاری {n}/{m}'],
+  speedNote: [
+    '參考延遲：由瀏覽器以 no-cors 計時，並非真實載入速度，只供選線參考；每個品牌顯示最快兩條。',
+    '参考延迟：由浏览器以 no-cors 计时，并非真实加载速度，仅供选线参考；每个品牌显示最快两条。',
+    'Reference latency only: timed in the browser (no-cors), not real page-load speed. The two fastest links per brand are shown.',
+    'ค่าหน่วงเวลาเพื่อใช้อ้างอิงเท่านั้น: จับเวลาในเบราว์เซอร์ (no-cors) ไม่ใช่ความเร็วโหลดจริง แสดงสองลิงก์ที่เร็วที่สุดต่อแบรนด์',
+    'Hanya latensi referensi: diukur di browser (no-cors), bukan kecepatan muat sebenarnya. Dua tautan tercepat per merek ditampilkan.',
+    'Reference latency lang: sinukat sa browser (no-cors), hindi tunay na bilis ng pag-load. Ipinapakita ang dalawang pinakamabilis na link bawat brand.',
+    'صرف حوالہ کے لیے تاخیر: براؤزر میں (no-cors) ناپی گئی، اصل لوڈ رفتار نہیں۔ ہر برانڈ کے دو تیز ترین لنکس دکھائے جاتے ہیں۔'],
+  speedIdle: ['撳「開始測速」測試各線路。', '点击「开始测速」测试各线路。', 'Press “Start test” to check each line.', 'กด “เริ่มทดสอบ” เพื่อตรวจสอบแต่ละสาย', 'Tekan “Mulai tes” untuk mengecek tiap jalur.', 'Pindutin ang “Simulan” para subukan ang bawat linya.', '“ٹیسٹ شروع کریں” دبائیں۔'],
+  speedSaveData: ['偵測到省流量模式，已暫停自動測速，請手動開始。', '检测到省流量模式，已暂停自动测速，请手动开始。', 'Data saver detected: auto test paused, start it manually.', 'ตรวจพบโหมดประหยัดข้อมูล หยุดทดสอบอัตโนมัติ กรุณาเริ่มเอง', 'Mode hemat data terdeteksi: tes otomatis dijeda, mulai secara manual.', 'Na-detect ang data saver: naka-pause ang auto test, simulan nang manu-mano.', 'ڈیٹا سیور کا پتہ چلا: خودکار ٹیسٹ روک دیا گیا، دستی طور پر شروع کریں۔'],
+  speedTesting: ['測試緊，請稍候…', '测试中，请稍候…', 'Testing, please wait…', 'กำลังทดสอบ โปรดรอ…', 'Menguji, mohon tunggu…', 'Sinusubok, pakihintay…', 'ٹیسٹ جاری ہے، براہ کرم انتظار کریں…'],
+  speedDone: ['完成：{ok}/{m} 條線路有回應（參考延遲）', '完成：{ok}/{m} 条线路有响应（参考延迟）', 'Done: {ok}/{m} lines responded (reference latency)', 'เสร็จสิ้น: {ok}/{m} สายตอบสนอง (ค่าอ้างอิง)', 'Selesai: {ok}/{m} jalur merespons (latensi referensi)', 'Tapos: {ok}/{m} linya ang sumagot (reference latency)', 'مکمل: {ok}/{m} لائنوں نے جواب دیا (حوالہ تاخیر)'],
+  speedNone: ['暫時冇線路有回應', '暂时没有线路有响应', 'No line responded', 'ไม่มีสายตอบสนอง', 'Tidak ada jalur yang merespons', 'Walang linyang sumagot', 'کسی لائن نے جواب نہیں دیا'],
+  speedTimeout: ['逾時', '逾时', 'Timeout', 'หมดเวลา', 'Waktu habis', 'Timeout', 'ٹائم آؤٹ'],
+  speedFailed: ['失敗', '失败', 'Failed', 'ล้มเหลว', 'Gagal', 'Nabigo', 'ناکام'],
+  speedBest: ['最快', '最快', 'Fastest', 'เร็วที่สุด', 'Tercepat', 'Pinakamabilis', 'تیز ترین'],
+
+  eventsTitle: ['今日賽事', '今日赛事', "Today's Fixtures", 'ตารางแข่งวันนี้', 'Jadwal Hari Ini', 'Mga Laro Ngayon', 'آج کے مقابلے'],
+  evStale: [
+    '⚠️ 範例內容，需要更新：以下係 {date} 嘅範例賽程（原標示越南時間 UTC+7，已 +1 小時轉為香港時間 UTC+8），並非今日實際賽事。',
+    '⚠️ 示例内容，需要更新：以下为 {date} 的示例赛程（原标示越南时间 UTC+7，已 +1 小时转为香港时间 UTC+8），并非今日实际赛事。',
+    "⚠️ Sample content, needs updating: the schedule below is a sample for {date} (originally in Vietnam time UTC+7, shifted +1 hour to Hong Kong time UTC+8), not today's actual fixtures.",
+    '⚠️ ข้อมูลตัวอย่าง ต้องอัปเดต: ตารางด้านล่างเป็นตัวอย่างของ {date} (เดิมเป็นเวลาเวียดนาม UTC+7 บวก 1 ชั่วโมงเป็นเวลาฮ่องกง UTC+8) ไม่ใช่ตารางแข่งจริงของวันนี้',
+    '⚠️ Contoh konten, perlu diperbarui: jadwal di bawah adalah contoh untuk {date} (semula waktu Vietnam UTC+7, ditambah 1 jam ke waktu Hong Kong UTC+8), bukan pertandingan hari ini.',
+    '⚠️ Sample na nilalaman, kailangang i-update: sample ang iskedyul sa ibaba para sa {date} (orihinal sa oras ng Vietnam UTC+7, dinagdagan ng 1 oras patungong oras ng Hong Kong UTC+8), hindi ang aktwal na laro ngayon.',
+    '⚠️ نمونہ مواد، اپ ڈیٹ درکار ہے: نیچے دیا گیا شیڈول {date} کا نمونہ ہے (اصل میں ویتنام کا وقت UTC+7، ایک گھنٹہ جمع کر کے ہانگ کانگ کا وقت UTC+8)، آج کے اصل مقابلے نہیں۔'],
+  dawn: ['凌晨', '凌晨', 'early morning', 'ตอนเช้ามืด', 'Dini hari', 'Madaling-araw', 'علی الصبح'],
+  morn: ['今朝', '今早', 'this morning', 'เช้านี้', 'Pagi ini', 'Ngayong umaga', 'آج صبح'],
+  lgEpl: ['英超', '英超', 'Premier League', 'พรีเมียร์ลีก', 'Liga Primer Inggris', 'Premier League', 'پریمیئر لیگ'],
+  lgLaliga: ['西甲', '西甲', 'La Liga', 'ลาลีกา', 'La Liga', 'La Liga', 'لا لیگا'],
+  sp_racing: ['賽馬', '赛马', 'Horse Racing', 'ม้าแข่ง', 'Pacuan Kuda', 'Horse Racing', 'گھڑ دوڑ'],
+  sp_football: ['足球', '足球', 'Football', 'ฟุตบอล', 'Sepak Bola', 'Football', 'فٹ بال'],
+  sp_basketball: ['籃球', '篮球', 'Basketball', 'บาสเกตบอล', 'Bola Basket', 'Basketball', 'باسکٹ بال'],
+  sp_esports: ['電競', '电竞', 'Esports', 'อีสปอร์ต', 'Esports', 'Esports', 'ای سپورٹس'],
+  sp_snooker: ['桌球', '台球', 'Snooker', 'สนุกเกอร์', 'Snooker', 'Snooker', 'سنوکر'],
+  sp_f1: ['F1', 'F1', 'F1', 'F1', 'F1', 'F1', 'F1'],
+  sp_motogp: ['MotoGP', 'MotoGP', 'MotoGP', 'MotoGP', 'MotoGP', 'MotoGP', 'MotoGP'],
+  sp_badminton: ['羽毛球', '羽毛球', 'Badminton', 'แบดมินตัน', 'Bulu Tangkis', 'Badminton', 'بیڈمنٹن'],
+  sp_tabletennis: ['乒乓球', '乒乓球', 'Table Tennis', 'เทเบิลเทนนิส', 'Tenis Meja', 'Table Tennis', 'ٹیبل ٹینس'],
+  sp_tennis: ['網球', '网球', 'Tennis', 'เทนนิส', 'Tenis', 'Tennis', 'ٹینس'],
+  sp_golf: ['高爾夫球', '高尔夫球', 'Golf', 'กอล์ฟ', 'Golf', 'Golf', 'گولف'],
+  sp_rugby: ['英式欖球', '英式橄榄球', 'Rugby Union', 'รักบี้', 'Rugbi', 'Rugby', 'رگبی'],
+  sp_baseball: ['棒球', '棒球', 'Baseball', 'เบสบอล', 'Bisbol', 'Baseball', 'بیس بال'],
+  evHk: [
+    '香港賽馬：沙田日馬 頭場 {t}，重頭戲二級賽 Premier Bowl',
+    '香港赛马：沙田日马 头场 {t}，重头戏二级赛 Premier Bowl',
+    'Hong Kong racing: Sha Tin day meeting, first race {t}; main event Group 2 Premier Bowl',
+    'ม้าแข่งฮ่องกง: สนามชาทิน รอบกลางวัน ม้าคู่แรก {t} รายการเด่นเกรด 2 Premier Bowl',
+    'Pacuan Hong Kong: Sha Tin siang hari, balapan pertama {t}; utama Grup 2 Premier Bowl',
+    'Hong Kong racing: Sha Tin day meeting, unang karera {t}; pangunahing Group 2 Premier Bowl',
+    'ہانگ کانگ ریس: شا ٹن ڈے میٹنگ، پہلی ریس {t}، اہم Group 2 Premier Bowl'],
+  evLol: ['LoL 世界賽 瑞士輪：{t} 開始', 'LoL 世界赛 瑞士轮：{t} 开始', 'LoL Worlds, Swiss stage: starts {t}', 'LoL เวิลด์ แชมเปียนชิป รอบสวิส: เริ่ม {t}', 'LoL Worlds, babak Swiss: mulai {t}', 'LoL Worlds, Swiss stage: magsisimula {t}', 'LoL ورلڈز، سوئس راؤنڈ: آغاز {t}'],
+  evSnooker: [
+    '北愛爾蘭公開賽決賽：Kyren Wilson VS Jak Jones，{t} 第一節',
+    '北爱尔兰公开赛决赛：Kyren Wilson VS Jak Jones，{t} 第一节',
+    'Northern Ireland Open final: Kyren Wilson VS Jak Jones, first session {t}',
+    'รอบชิงนอร์เทิร์นไอร์แลนด์โอเพน: Kyren Wilson VS Jak Jones เซสชันแรก {t}',
+    'Final Northern Ireland Open: Kyren Wilson VS Jak Jones, sesi pertama {t}',
+    'Northern Ireland Open final: Kyren Wilson VS Jak Jones, unang session {t}',
+    'ناردرن آئرلینڈ اوپن فائنل: Kyren Wilson VS Jak Jones، پہلا سیشن {t}'],
+  evF1: ['美國大獎賽：{t}', '美国大奖赛：{t}', 'US Grand Prix: {t}', 'ยูเอสกรังด์ปรีซ์: {t}', 'GP Amerika Serikat: {t}', 'US Grand Prix: {t}', 'امریکی گرانڈ پری: {t}'],
+  evMoto: ['澳洲站：{t} 正賽', '澳洲站：{t} 正赛', 'Australian round: race at {t}', 'สนามออสเตรเลีย: แข่งหลัก {t}', 'Seri Australia: balapan utama {t}', 'Australian round: karera sa {t}', 'آسٹریلیا راؤنڈ: مرکزی ریس {t}'],
+  evBad: ['法國公開賽決賽 {t} 起', '法国公开赛决赛 {t} 起', 'French Open finals from {t}', 'รอบชิงเฟรนช์โอเพน ตั้งแต่ {t}', 'Final French Open mulai {t}', 'French Open finals simula {t}', 'فرنچ اوپن فائنلز {t} سے'],
+  evTt: ['亞洲錦標賽決賽 {t} 起', '亚洲锦标赛决赛 {t} 起', 'Asian Championships finals from {t}', 'รอบชิงเอเชียนแชมเปียนชิป ตั้งแต่ {t}', 'Final Kejuaraan Asia mulai {t}', 'Asian Championships finals simula {t}', 'ایشین چیمپئن شپ فائنلز {t} سے'],
+  evTennis: ['WTA/ATP 決賽', 'WTA/ATP 决赛', 'WTA/ATP finals', 'รอบชิง WTA/ATP', 'Final WTA/ATP', 'WTA/ATP finals', 'WTA/ATP فائنلز'],
+  evGolf: ['今日最後一輪', '今日最后一轮', 'Final round today', 'รอบสุดท้ายวันนี้', 'Ronde terakhir hari ini', 'Huling round ngayon', 'آج آخری راؤنڈ'],
+  evRugby: ['{t} 起', '{t} 起', 'From {t}', 'ตั้งแต่ {t}', 'Mulai {t}', 'Simula {t}', '{t} سے'],
+  evBase: ['世界大賽 27日朝', '世界大赛 27日早', 'World Series: morning of the 27th', 'เวิลด์ซีรีส์: เช้าวันที่ 27', 'World Series: pagi tanggal 27', 'World Series: umaga ng ika-27', 'ورلڈ سیریز: 27 تاریخ کی صبح'],
+  evNone: [
+    '今日冇大賽：UFC、拳擊、排球、劍擊、WSBK', '今日无大赛：UFC、拳击、排球、击剑、WSBK',
+    'No major events today: UFC, boxing, volleyball, fencing, WSBK',
+    'วันนี้ไม่มีรายการใหญ่: UFC, มวย, วอลเลย์บอล, ฟันดาบ, WSBK',
+    'Tidak ada acara besar hari ini: UFC, tinju, voli, anggar, WSBK',
+    'Walang malaking laro ngayon: UFC, boxing, volleyball, fencing, WSBK',
+    'آج کوئی بڑا مقابلہ نہیں: UFC، باکسنگ، والی بال، تلوار بازی، WSBK'],
+
+  catFootball: ['足球', '足球', 'Football', 'ฟุตบอล', 'Sepak Bola', 'Football', 'فٹ بال'],
+  catHorse: ['賽馬', '赛马', 'Horse Racing', 'ม้าแข่ง', 'Pacuan Kuda', 'Horse Racing', 'گھڑ دوڑ'],
+  catBaccarat: ['百家樂', '百家乐', 'Baccarat', 'บาคาร่า', 'Bakarat', 'Baccarat', 'باکارات'],
+  catScore: ['比分網', '比分网', 'Live Scores', 'ผลบอลสด', 'Skor Langsung', 'Live Scores', 'لائیو اسکور'],
+  tbd: ['待填網址', '待填网址', 'URL TBD', 'รอใส่ URL', 'URL menyusul', 'Hinihintay ang URL', 'URL درج ہونا باقی'],
+
+  b_m83: ['M83', 'M83', 'M83', 'M83', 'M83', 'M83', 'M83'],
+  b_crown: ['皇冠', '皇冠', 'Crown', 'คราวน์', 'Crown', 'Crown', 'کراؤن'],
+  b_melco: ['新濠', '新濠', 'Melco', 'เมลโก', 'Melco', 'Melco', 'میلکو'],
+  b_changcheng: ['長城', '长城', 'Changcheng', 'ฉางเฉิง', 'Changcheng', 'Changcheng', 'چانگ چینگ'],
+  b_xinbiao: ['新驫', '新骉', 'Xinbiao', 'Xinbiao', 'Xinbiao', 'Xinbiao', 'Xinbiao'],
+  b_dingsheng: ['鼎盛', '鼎盛', 'Dingsheng', 'Dingsheng', 'Dingsheng', 'Dingsheng', 'Dingsheng'],
+  b_cali: ['卡利', '卡利', 'Cali', 'Cali', 'Cali', 'Cali', 'Cali'],
+  b_wm: ['WM', 'WM', 'WM', 'WM', 'WM', 'WM', 'WM'],
+  b_shalong: ['沙龍', '沙龙', 'Shalong', 'Shalong', 'Shalong', 'Shalong', 'Shalong'],
+  b_t9: ['T9', 'T9', 'T9', 'T9', 'T9', 'T9', 'T9'],
+  b_oubo: ['歐博', '欧博', 'Oubo', 'Oubo', 'Oubo', 'Oubo', 'Oubo'],
+  b_scores: ['比分網', '比分网', 'Live Scores', 'ผลบอลสด', 'Skor Langsung', 'Live Scores', 'لائیو اسکور'],
+  b_hkjc: ['香港賽馬會', '香港赛马会', 'Hong Kong Jockey Club', 'สโมสรจ๊อกกี้ฮ่องกง', 'Klub Berkuda Hong Kong', 'Hong Kong Jockey Club', 'ہانگ کانگ جاکی کلب']
+};
+const i18n = {};
+LANGS.forEach((code, i) => { i18n[code] = {}; for (const k in T) i18n[code][k] = T[k][i]; });
+
+/* =====================================================================
+ * 4. Helpers / state
+ * ===================================================================== */
+const $ = id => document.getElementById(id);
+const HK_TZ = 'Asia/Hong_Kong';
+let lang = 'zh';
+
+function t(key, vars) {
+  let s = (i18n[lang] && i18n[lang][key]) || i18n.zh[key] || key;
+  if (vars) for (const k in vars) s = s.split('{' + k + '}').join(vars[k]);
+  return s;
+}
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  if (attrs) for (const k in attrs) if (attrs[k] != null) el.setAttribute(k, attrs[k]);
+  kids.forEach(c => el.append(c));
+  return el;
+}
+const hostOf = u => new URL(u).host.replace(/^www\./, '');
+const EXT_ATTRS = { target: '_blank', rel: 'noopener noreferrer' };
+const brandKey = b => 'b_' + b;
+
+/* =====================================================================
+ * 5. Build link categories from SITES
+ * ===================================================================== */
+function buildItem(s) {
+  const icon = () => h('span', { class: 'icon', 'aria-hidden': 'true' }, s.icon);
+  const name = () => h('span', { class: 'name', 'data-i18n': brandKey(s.brand) });
+  if (s.urls.length === 0) {
+    return h('div', { class: 'link-item disabled', 'data-brand': s.brand, 'aria-disabled': 'true' },
+      icon(), name(), h('span', { class: 'tbd', 'data-i18n': 'tbd' }));
+  }
+  if (s.urls.length === 1) {
+    return h('a', Object.assign({ class: 'link-item direct', href: s.urls[0], 'data-brand': s.brand, title: hostOf(s.urls[0]) }, EXT_ATTRS),
+      icon(), name(), h('span', { class: 'arrow', 'aria-hidden': 'true' }, '↗'));
+  }
+  const list = h('div', { class: 'backups' });
+  s.urls.forEach((u, i) => list.append(h('a', Object.assign({ href: u }, EXT_ATTRS), h('strong', null, (i + 1) + '.'), ' ' + hostOf(u))));
+  return h('details', { class: 'link-item', 'data-brand': s.brand },
+    h('summary', null, icon(), name(), h('span', { class: 'arrow', 'aria-hidden': 'true' }, '▼')), list);
+}
+function buildCategories() {
+  const root = $('categories');
+  CATS.forEach(c => {
+    const grid = h('div', { class: 'links' });
+    SITES.filter(s => s.cat === c.id).forEach(s => grid.append(buildItem(s)));
+    root.append(h('section', { class: 'category', 'aria-labelledby': 'cat-' + c.id },
+      h('h2', { id: 'cat-' + c.id, class: 'links-title' }, h('span', { 'aria-hidden': 'true' }, c.icon + ' '), h('span', { 'data-i18n': c.key })),
+      grid));
+  });
+}
+
+/* =====================================================================
+ * 6. Clock (Hong Kong time, per-minute, Intl.formatToParts)
+ * ===================================================================== */
+function hkParts(date) {
+  const out = {};
+  new Intl.DateTimeFormat('en-US', { timeZone: HK_TZ, year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+    .formatToParts(date).forEach(p => { if (p.type !== 'literal') out[p.type] = p.value; });
+  return out;
+}
+const pad2 = v => String(v).padStart(2, '0');
+function renderClock() {
+  const now = new Date();
+  const p = hkParts(now);
+  const loc = LOCALES[lang] + '-u-ca-gregory-nu-latn';
+  const wd = new Intl.DateTimeFormat(loc, { timeZone: HK_TZ, weekday: 'short' }).format(now);
+  const mon = new Intl.DateTimeFormat(loc, { timeZone: HK_TZ, month: 'short' }).format(now);
+  const hh = pad2(p.hour), mm = pad2(p.minute);
+  const text = lang.startsWith('zh')
+    ? `${+p.month}月${+p.day}日 ${wd} ${hh}:${mm}`
+    : `${wd} ${+p.day} ${mon} ${hh}:${mm}`;
+  const el = $('datetime');
+  el.textContent = '🇭🇰 ' + text;
+  el.setAttribute('datetime', `${p.year}-${pad2(p.month)}-${pad2(p.day)}T${hh}:${mm}+08:00`);
+}
+function scheduleClock() {
+  renderClock();
+  setTimeout(scheduleClock, 60000 - (Date.now() % 60000) + 50);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) renderClock(); });
+
+/* =====================================================================
+ * 7. 今日賽事
+ * ===================================================================== */
+function renderEvents() {
+  const body = $('eventsBody');
+  body.textContent = '';
+  const p = hkParts(new Date());
+  const today = `${p.year}-${pad2(p.month)}-${pad2(p.day)}`;
+  const dateText = new Intl.DateTimeFormat(LOCALES[lang] + '-u-ca-gregory-nu-latn', { timeZone: 'UTC', year: 'numeric', month: 'long', day: 'numeric' })
+    .format(new Date(EVENTS.date + 'T00:00:00Z'));
+  if (EVENTS.needsUpdate || EVENTS.date !== today) body.append(h('div', { class: 'notice', role: 'note' }, t('evStale', { date: dateText })));
+  body.append(h('div', null, '🗓️ ' + dateText + '｜' + t('hkTime')));
+  const sep = lang.startsWith('zh') ? '：' : ': ';
+  const label = v => (i18n.zh[v] !== undefined ? t(v) : v);   // key or literal
+  EVENTS.groups.forEach(g => {
+    body.append(h('div', { class: 'ev-sport' }, h('strong', null, g.icon + ' ' + t('sp_' + g.sport))));
+    g.lines.forEach(l => {
+      const time = l.t ? (l.p ? t(l.p) + ' ' : '') + l.t : '';
+      body.append(h('div', null, l.k ? t(l.k).split('{t}').join(time) : label(l.lg) + ' ' + time + sep + l.m));
+    });
+  });
+  if (EVENTS.noneKey) body.append(h('div', { class: 'ev-muted' }, t(EVENTS.noneKey)));
+}
+
+/* =====================================================================
+ * 8. Speed test
+ * ===================================================================== */
+const SPEED = { timeoutMs: 3000, concurrency: 6, topN: 2 };
+const speed = { running: false, status: 'idle', done: 0, total: 0, ok: 0, rows: [] };
+let speedAbort = null;
+
+async function pingOne(url) {
+  const ctrl = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => { timedOut = true; ctrl.abort(); }, SPEED.timeoutMs);
+  const start = performance.now();
+  try {
+    await fetch(url, { mode: 'no-cors', cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: ctrl.signal });
+    return { url, ok: true, ms: Math.round(performance.now() - start) };
+  } catch (e) {
+    return { url, ok: false, reason: timedOut ? 'timeout' : 'failed' };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+async function runPool(tasks, limit) {
+  let next = 0;
+  const worker = async () => { while (next < tasks.length) { const i = next++; await tasks[i](); } };
+  await Promise.all(Array.from({ length: Math.min(limit, tasks.length) }, worker));
+}
+async function runSpeedTest() {
+  if (speed.running) return;                       // no re-entrancy
+  const targets = [];
+  SITES.filter(s => s.test).forEach(s => s.urls.forEach(u => targets.push({ brand: s.brand, url: u })));
+  speed.running = true; speed.status = 'running'; speed.done = 0; speed.ok = 0; speed.total = targets.length; speed.rows = [];
+  speedAbort = false;
+  renderSpeed();
+  const byBrand = {};
+  try {
+    await runPool(targets.map(tg => async () => {
+      if (speedAbort) return;
+      const r = await pingOne(tg.url);
+      (byBrand[tg.brand] = byBrand[tg.brand] || []).push(r);
+      speed.done++; if (r.ok) speed.ok++;
+      updateButton();
+    }), SPEED.concurrency);
+    SITES.filter(s => s.test && s.urls.length).forEach(s => {
+      const res = byBrand[s.brand] || [];
+      const oks = res.filter(r => r.ok).sort((a, b) => a.ms - b.ms).slice(0, SPEED.topN);
+      if (oks.length) oks.forEach((r, i) => speed.rows.push({ brand: s.brand, url: r.url, ms: r.ms, best: i === 0 }));
+      else speed.rows.push({ brand: s.brand, bad: res.length && res.every(r => r.reason === 'timeout') ? 'speedTimeout' : 'speedFailed' });
+    });
+    speed.status = 'done';
+  } catch (e) {
+    speed.status = 'idle';
+    console.error(e);
+  } finally {
+    speed.running = false;
+    renderSpeed();
+  }
+}
+function updateButton() {
+  const btn = $('speedTestBtn');
+  btn.disabled = speed.running;
+  btn.setAttribute('aria-busy', speed.running ? 'true' : 'false');
+  btn.textContent = speed.running ? t('speedRunning', { n: speed.done, m: speed.total }) : t('speedStart');
+}
+function renderSpeed() {
+  updateButton();
+  const box = $('speedResults');
+  box.textContent = '';
+  box.setAttribute('aria-busy', speed.running ? 'true' : 'false');
+  const st = $('speedStatus');
+  if (speed.status === 'running') st.textContent = t('speedTesting');
+  else if (speed.status === 'done') st.textContent = speed.ok ? t('speedDone', { ok: speed.ok, m: speed.total }) : t('speedNone');
+  else st.textContent = t(speed.status === 'saveData' ? 'speedSaveData' : 'speedIdle');
+  speed.rows.forEach(r => {
+    const brand = h('span', { class: 'brand' }, (r.best ? '★ ' : '') + t(brandKey(r.brand)));
+    if (r.bad) {
+      box.append(h('div', { class: 'speed-item bad', 'data-brand': r.brand }, brand, h('span', { class: 'ms' }, t(r.bad))));
+    } else {
+      box.append(h('a', Object.assign({ class: 'speed-item' + (r.best ? ' best' : ''), href: r.url, 'data-brand': r.brand, title: r.best ? t('speedBest') : null }, EXT_ATTRS),
+        brand, h('span', { class: 'host' }, hostOf(r.url)), h('span', { class: 'ms' }, r.ms + ' ms')));
+    }
+  });
+}
+window.addEventListener('pagehide', () => { speedAbort = true; });
+
+/* =====================================================================
+ * 9. Language
+ * ===================================================================== */
+function applyLang(code) {
+  lang = i18n[code] ? code : 'zh';
+  const root = document.documentElement;
+  root.lang = lang === 'zh' ? 'zh-HK' : lang;
+  root.dir = lang === 'ur' ? 'rtl' : 'ltr';
+  document.title = t('pageTitle');
+  $('pageTitle').textContent = t('pageTitle');
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.getAttribute('data-i18n')); });
+  document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.getAttribute('data-i18n-title')); });
+  renderClock(); renderEvents(); renderSpeed();
+}
+function loadLang() { try { return localStorage.getItem('navLang'); } catch (e) { return null; } }
+function saveLang(v) { try { localStorage.setItem('navLang', v); } catch (e) { /* private mode */ } }
+
+/* =====================================================================
+ * 10. Init
+ * ===================================================================== */
+buildCategories();
+const sel = $('langSelect');
+sel.addEventListener('change', e => { applyLang(e.target.value); saveLang(e.target.value); });
+const saved = loadLang();
+sel.value = i18n[saved] ? saved : 'zh';
+applyLang(sel.value);
+scheduleClock();
+$('speedTestBtn').addEventListener('click', runSpeedTest);
+// 輕量自動測速：開頁後自動跑一次（限制並發 6、每品牌只顯示最快 2 條）；省流量模式下改為手動
+const conn = navigator.connection || {};
+if (conn.saveData || /(^|-)2g$/.test(conn.effectiveType || '')) { speed.status = 'saveData'; renderSpeed(); }
+else setTimeout(runSpeedTest, 600);
+</script>
+</body>
+</html>
